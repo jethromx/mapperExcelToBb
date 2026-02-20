@@ -1,0 +1,72 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.0.3'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.mx'
+version = '0.0.1-SNAPSHOT'
+description = 'Mapeadro de excel a bbdd'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+configurations {
+	compileOnly {
+		extendsFrom annotationProcessor
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.apache.poi:poi:5.3.0'
+	implementation 'org.apache.poi:poi-ooxml:5.3.0'
+	implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
+	compileOnly 'org.projectlombok:lombok'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	annotationProcessor 'org.projectlombok:lombok'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+springBoot {
+	mainClass = 'com.mx.mapeador.MapeadorApplication'
+}
+
+// Tarea para ejecutar el script CLI
+task runCliScript(type: JavaExec) {
+	group = 'application'
+	description = 'Ejecuta el script CLI para procesar Excel'
+	mainClass = 'com.mx.mapeador.cli.ExcelToInsertScript'
+	classpath = sourceSets.main.runtimeClasspath
+	standardInput = System.in
+}
+
+// Tarea genérica para ejecutar cualquier clase con argumentos
+tasks.register('javaexec', JavaExec) {
+	group = 'application'
+	description = 'Ejecuta una clase Java con argumentos'
+	classpath = sourceSets.main.runtimeClasspath
+
+	// La clase principal se pasa como propiedad -Pmain=...
+	if (project.hasProperty('main')) {
+		mainClass = project.property('main')
+	}
+
+	// Los argumentos se pasan como --args="..."
+	if (project.hasProperty('args')) {
+		args = project.property('args').toString().split(' ')
+	}
+}
+

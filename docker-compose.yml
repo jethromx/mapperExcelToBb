@@ -1,0 +1,137 @@
+version: '3.8'
+
+services:
+  # ========================================
+  # MySQL Database
+  # ========================================
+  mysql:
+    image: mysql:8.0
+    container_name: error_ref_tel_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: error_ref_tel
+      MYSQL_USER: usuario
+      MYSQL_PASSWORD: password123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./schema_error_ref_tel.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./error_ref_tel_output:/data:ro
+    networks:
+      - db_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ========================================
+  # PostgreSQL Database
+  # ========================================
+  postgres:
+    image: postgres:16
+    container_name: error_ref_tel_postgres
+    environment:
+      POSTGRES_DB: error_ref_tel
+      POSTGRES_USER: usuario
+      POSTGRES_PASSWORD: password123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./schema_error_ref_tel_postgresql.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./error_ref_tel_output:/data:ro
+    networks:
+      - db_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U usuario -d error_ref_tel"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ========================================
+  # SQL Server Database
+  # ========================================
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: error_ref_tel_sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      SA_PASSWORD: "Password123!"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+      - ./schema_error_ref_tel_sqlserver.sql:/scripts/01-schema.sql:ro
+      - ./error_ref_tel_output:/data:ro
+    networks:
+      - db_network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'Password123!' -Q 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ========================================
+  # phpMyAdmin (Interfaz web para MySQL)
+  # ========================================
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: error_ref_tel_phpmyadmin
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: root123
+    ports:
+      - "8080:80"
+    networks:
+      - db_network
+    depends_on:
+      - mysql
+    restart: unless-stopped
+
+  # ========================================
+  # pgAdmin (Interfaz web para PostgreSQL)
+  # ========================================
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: error_ref_tel_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "8081:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - db_network
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+# ========================================
+# Volúmenes persistentes
+# ========================================
+volumes:
+  mysql_data:
+    driver: local
+  postgres_data:
+    driver: local
+  sqlserver_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+
+# ========================================
+# Red personalizada
+# ========================================
+networks:
+  db_network:
+    driver: bridge
